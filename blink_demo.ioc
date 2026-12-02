@@ -350,3 +350,27 @@ VP_TIM6_VS_ClockSourceINT.Mode=Enable_Timer
 VP_TIM6_VS_ClockSourceINT.Signal=TIM6_VS_ClockSourceINT
 board=NUCLEO-U575ZI-Q
 boardIOC=true
+
+# ============================================================
+# USER PATCH: FreeRTOS + CMSIS_V2  (auto-injected by enable_freertos.py)
+# 在 CubeMX Middleware → FREERTOS → CMSIS_V2 也能看到
+# ============================================================
+FREERTOS.IPParameters=ParameterSet
+FREERTOS.Version=Version1
+FREERTOS.Mode=CMSIS_V2
+FREERTOS.ConfigParameters=ParameterSet
+FREERTOS.ConfigParameters.Description=Memory settings + hooks + tasks
+FREERTOS.ConfigParameters.Parameters=USE_MUTEXES:USE_COUNTING_SEMAPHORES:USE_MUTEX_RECURSIVE:USE_TIME_SLICING:USE_TICKLESS_IDLE:USE_IDLE_HOOK:USE_TICK_HOOK:CHECK_FOR_STACK_OVERFLOW:USE_MALLOC_FAILED_HOOK:USE_DAEMON_TASK_STARTUP_HOOK:configUSE_IDLE_HOOK:configUSE_TICK_HOOK:configCHECK_FOR_STACK_OVERFLOW:configUSE_MALLOC_FAILED_HOOK:configUSE_DAEMON_TASK_STARTUP_HOOK:configUSE_COUNTING_SEMAPHORES:configUSE_MUTEXES:configUSE_RECURSIVE_MUTEXES:configUSE_TIME_SLICING:configUSE_TICKLESS_IDLE:configMINIMAL_STACK_SIZE:configTOTAL_HEAP_SIZE
+FREERTOS.TasksParameters=ParameterSet
+FREERTOS.TasksParameters.NbOfTasks=1
+FREERTOS.TasksParameters.TaskParameters0=ParameterSet
+FREERTOS.TasksParameters.TaskParameters0.Name=micro_ros_task
+FREERTOS.TasksParameters.TaskParameters0.TaskControlBlock=static
+FREERTOS.TasksParameters.TaskParameters0.Priority=osPriorityNormal
+FREERTOS.TasksParameters.TaskParameters0.StackSize=1024
+FREERTOS.TasksParameters.TaskParameters0.EntryFunction=StartMicroR_Entry
+FREERTOS.TasksParameters.TaskParameters0.Parameter=0
+# ============================================================
+
+
+Mcu.IP1=FREERTOS
