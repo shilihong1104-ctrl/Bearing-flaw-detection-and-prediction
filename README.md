@@ -146,3 +146,86 @@ CWRU 数据 → 训练 (best_model.pt) → 导出 ONNX → X-CUBE-AI 生成 C �
 - CLion 2026（IDE）
 - arm-none-eabi-gcc 13.3.1（编译器）
 - OpenOCD 0.12（烧录调试）
+
+## micro-ROS 接入（进阶）
+
+本仓库已预置 micro-ROS 接入层，让边缘节点通过 ROS 2 与机械臂/上位机通信。
+
+### Ubuntu 端环境准备
+
+micro-ROS 工具链**必须在 Ubuntu 下运行**（官方不支持 Windows 原生）：
+
+```bash
+# 1. 安装 ROS 2 Humble（Ubuntu 22.04 或 24.04）
+#    官方步骤: https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debians.html
+sudo apt install ros-humble-desktop
+
+# 2. 安装 micro-ROS agent + 构建工具
+sudo apt install python3-pip
+pip3 install micro-ros-agent
+
+# 3. 安装 arm-none-eabi-gcc 交叉编译器
+sudo apt install arm-none-eabi-gcc
+
+# 4. 克隆 stm32-utils 生成库
+cd ~
+git clone https://github.com/micro-ROS/stm32_utils.git
+cd stm32_utils
+bash setup.sh
+bash install.sh
+```
+
+### Ubuntu 生成 micro-ROS 静态库
+
+```bash
+cd ~/stm32_utils
+export ROS_DISTRO=humble
+bash build.sh
+# 生成物: ~/stm32_utils/build/libmicroros.a
+#         ~/stm32_utils/build/include/micro_ros_utilities/transport/micro_ros_transport_serial.h
+```
+
+### Windows 端：CubeMX Generate FreeRTOS
+
+仓库已通过 `tools/enable_freertos.py` 修改 `.ioc` 注入 FreeRTOS。首次接入需要：
+
+1. STM32CubeMX 打开 `blink_demo.ioc`
+2. **Middleware → FREERTOS → FREERTOS → CMSIS_V2**（已预置，直接 Generate）
+3. 检查 **Tasks and Queues**：`micro_ros_task`（1024 B 栈，Normal 优先级）
+4. **Generate Code** → 自动生成 `Core/Src/freertos.c` + `Core/Inc/cmsis_os2.h` + Middlewares
+5. 把 Ubuntu 生成的库拷贝到 `Middlewares/micro-ros/`（`libmicroros.a` + `include/`）
+
+### 编译
+
+```bash
+cd Bearing-flaw-detection-and-prediction
+mkdir build && cd build
+cmake ..
+make -j4
+arm-none-eabi-objcopy -O binary blink_demo.elf blink_demo.bin
+```
+
+### ROS Topic 定义
+
+| 方向 | 名称 | 消息类型 | 含义 |
+|------|------|----------|------|
+| Pub | `/bearing/prediction` | `std_msgs/UInt8` | 0=Normal 1=IR 2=Ball 3=OR |
+| Pub | `/bearing/confidence` | `std_msgs/Float32` | softmax 置信度 |
+| Pub | `/bearing/health_alarm` | `std_msgs/Bool` | True=需告警（触发 RUL/硬件降级） |
+| Sub | `/bearing/control` | `std_msgs/UInt8` | 0=空闲 1=触发推理 2=清零计数 |
+
+### Ubuntu 端测试
+
+```bash
+# 启动 agent（假设 STM32U575 COM3 对应 /dev/ttyUSB0）
+micro-ros-agent serial --dev /dev/ttyUSB0
+
+# 另一个终端订阅 topic
+source /opt/ros/humble/setup.bash
+ros2 topic echo /bearing/prediction
+ros2 topic echo /bearing/health_alarm
+
+# 手动触发推理
+ros2 topic pub /bearing/control std_msgs/msg/UInt8 "{data: 1}"
+```
+
