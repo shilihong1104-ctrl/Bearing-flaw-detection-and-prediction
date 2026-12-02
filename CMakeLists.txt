@@ -52,12 +52,38 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         Core/Src/control.c
         Core/Src/ai_model.c
         Core/Src/flash_store.c
+        Core/Src/app_micro_ros.c
 )
+
+# --- FreeRTOS (CubeMX Generate 后自动存在) ---
+if (EXISTS ${CMAKE_SOURCE_DIR}/Middlewares/Third_Party/FreeRTOS/Source/tasks.c)
+    target_sources(${CMAKE_PROJECT_NAME} PRIVATE
+            Middlewares/Third_Party/FreeRTOS/Source/croutine.c
+            Middlewares/Third_Party/FreeRTOS/Source/event_groups.c
+            Middlewares/Third_Party/FreeRTOS/Source/list.c
+            Middlewares/Third_Party/FreeRTOS/Source/queue.c
+            Middlewares/Third_Party/FreeRTOS/Source/stream_buffer.c
+            Middlewares/Third_Party/FreeRTOS/Source/tasks.c
+            Middlewares/Third_Party/FreeRTOS/Source/timers.c
+            Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.c
+            Core/Src/freertos.c
+    )
+endif()
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         # Add user defined include paths
+        Core/Inc
 )
+
+# --- FreeRTOS include (条件) ---
+if (EXISTS ${CMAKE_SOURCE_DIR}/Middlewares/Third_Party/FreeRTOS/Source/include)
+    target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
+            Middlewares/Third_Party/FreeRTOS/Source/include
+            Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2
+            Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM33_NTZ_NONSECURE
+    )
+endif()
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
